@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#087b9b">
+  <title>{% block title %}NIL LAV Caixa{% endblock %}</title>
+  <link rel="icon" href="/logo/nil-lav.jpeg" type="image/jpeg">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar"><div class="topbar-inner"><a class="brand" href="/"><img src="/logo/nil-lav.jpeg" alt="NIL LAV Lavanderia"><span><strong>NIL LAV</strong><small>Caixa da lavanderia</small></span></a><nav class="desktop-nav"><a href="/" class="{% if request.url.path == '/' %}active{% endif %}">Visão geral</a><a href="/novo" class="{% if request.url.path == '/novo' %}active{% endif %}">Novo lançamento</a><a href="/historico" class="{% if request.url.path == '/historico' %}active{% endif %}">Histórico</a></nav><span class="system-status"><i></i>Sistema local</span></div></header>
+  <main class="content">{% block content %}{% endblock %}</main>
+  <nav class="mobile-nav"><a href="/">Resumo</a><a class="new" href="/novo">+</a><a href="/historico">Histórico</a></nav>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
