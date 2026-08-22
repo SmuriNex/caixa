@@ -27,6 +27,17 @@ create index if not exists movements_movement_date_idx on public.movements (move
 create index if not exists movements_kind_idx on public.movements (kind);
 create index if not exists movements_created_at_idx on public.movements (created_at desc);
 
+create or replace function public.cash_book_summary(period_start date, period_end date)
+returns table (entries numeric(14,2), exits numeric(14,2), result numeric(14,2))
+language sql stable security invoker set search_path = public as $$
+  select
+    coalesce(sum(case when kind = 'entrada' then amount else 0 end), 0)::numeric(14,2),
+    coalesce(sum(case when kind = 'saida' then amount else 0 end), 0)::numeric(14,2),
+    coalesce(sum(case when kind = 'entrada' then amount else -amount end), 0)::numeric(14,2)
+  from public.movements
+  where movement_date >= period_start and movement_date <= period_end;
+$$;
+
 create or replace function public.set_updated_at()
 returns trigger language plpgsql security invoker set search_path = public as $$
 begin
@@ -50,6 +61,7 @@ $$;
 
 revoke all on function public.is_cash_book_user() from public;
 grant execute on function public.is_cash_book_user() to authenticated;
+grant execute on function public.cash_book_summary(date, date) to authenticated;
 
 alter table public.app_users enable row level security;
 alter table public.movements enable row level security;

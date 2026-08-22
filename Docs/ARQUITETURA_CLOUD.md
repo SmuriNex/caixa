@@ -17,3 +17,18 @@ O SQLite legado permanece como rollback local. O aplicativo Flutter falará com 
 ## Clientes
 
 O mesmo projeto Flutter deverá gerar aplicativo Windows e APK Android; iOS requer macOS/Xcode para assinar IPA. A navegação permanece: Resumo, Novo lançamento e Histórico.
+
+O cliente está em `client_flutter/`. Para configurar DEV sem salvar segredos no projeto, use somente na execução/build:
+
+```text
+--dart-define=SUPABASE_URL=https://SEU-PROJETO.supabase.co
+--dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+O aplicativo não inicia conexão caso esses valores não estejam presentes. A chave secreta é exclusiva do script local `scripts/migrate_sqlite_to_supabase.py`.
+
+## Estado dos builds locais
+
+- Flutter 3.47.1 instalado em `D:\tools\flutter`.
+- Build Windows debug validado em 22/08/2026.
+- Android SDK ainda não está instalado; por isso nenhum APK foi gerado.
