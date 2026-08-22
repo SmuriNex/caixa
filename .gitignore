@@ -2,6 +2,18 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+dados salvos/
+backups/
 data/*.db*
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+build/
+dist/
+*.zip
+*.rar
+.env
+.env.*
+!.env.example
 data/server.*
-
