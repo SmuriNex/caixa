@@ -6,13 +6,22 @@ import 'package:nil_lav_caixa/main.dart';
 class FakeCashApi extends CashApi {
   FakeCashApi() : super();
 
-  @override
-  Future<List<Move>> list(DateTime start, DateTime end, {int limit = 50}) async => [
-        Move('test', DateTime(2026, 8, 22), 'entrada', 'boleto', 'Teste visual', Decimal.parse('1.23'), null),
-      ];
+  Totals totals = Totals(Decimal.parse('100.00'), Decimal.parse('25.00'));
+  List<Move> movements = [
+    Move('test', DateTime(2026, 8, 22), 'entrada', 'boleto', 'Teste visual', Decimal.parse('1.23'), null),
+  ];
 
   @override
-  Future<Totals> total(DateTime start, DateTime end) async => Totals(Decimal.parse('100.00'), Decimal.parse('25.00'));
+  Future<List<Move>> list(DateTime start, DateTime end, {int limit = 50}) async => movements;
+
+  @override
+  Future<Totals> total(DateTime start, DateTime end) async => totals;
+
+  void simulateConfirmedMutation() {
+    totals = Totals(Decimal.parse('100.00'), Decimal.parse('225.00'));
+    movements = [Move('new', DateTime(2026, 8, 22), 'saida', 'despesas', 'teste saida atualizado', Decimal.parse('200.00'), null), ...movements];
+    notifyListeners();
+  }
 }
 
 void main() {
@@ -57,5 +66,17 @@ void main() {
     expect(find.text('Data inicial'), findsOneWidget);
     expect(find.text('Data final'), findsOneWidget);
     expect(find.text('Aplicar período'), findsOneWidget);
+  });
+
+  testWidgets('mutação confirmada atualiza Resumo e Histórico mantidos no IndexedStack', (tester) async {
+    final api = FakeCashApi();
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: IndexedStack(index: 0, children: [Summary(api: api, onNewMove: () {}), History(api: api)]))));
+    await tester.pumpAndSettle();
+
+    api.simulateConfirmedMutation();
+    await tester.pumpAndSettle();
+
+    expect(find.text('teste saida atualizado', skipOffstage: false), findsNWidgets(2));
+    expect(find.textContaining('125,00', skipOffstage: false), findsWidgets);
   });
 }

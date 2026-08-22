@@ -234,7 +234,7 @@ String dateSql(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
 String money(Decimal amount) => NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$').format(amount.toDouble());
 DateTime monday(DateTime date) => DateTime(date.year, date.month, date.day).subtract(Duration(days: date.weekday - 1));
 
-class CashApi {
+class CashApi extends ChangeNotifier {
   CashApi({this._client});
   final SupabaseClient? _client;
   SupabaseClient get client => _client ?? Supabase.instance.client;
@@ -265,15 +265,21 @@ class CashApi {
         return Totals(Decimal.parse((row['entries'] ?? 0).toString()), Decimal.parse((row['exits'] ?? 0).toString()));
       }));
 
-  Future<void> save({required DateTime date, required String kind, required String category, required String description, required Decimal amount, String? reference}) => _retryExpiredSession(() => client.from('movements').insert({
-        'movement_date': dateSql(date),
-        'kind': kind,
-        'category': category,
-        'description': description.trim(),
-        'reference': reference == null || reference.trim().isEmpty ? null : reference.trim(),
-        'amount': amount.toString(),
-        'created_by': client.auth.currentUser!.id,
-      }));
+  Future<String> save({required DateTime date, required String kind, required String category, required String description, required Decimal amount, String? reference}) async {
+    final row = await _retryExpiredSession<Map<String, dynamic>>(() => client.from('movements').insert({
+          'movement_date': dateSql(date),
+          'kind': kind,
+          'category': category,
+          'description': description.trim(),
+          'reference': reference == null || reference.trim().isEmpty ? null : reference.trim(),
+          'amount': amount.toString(),
+          'created_by': client.auth.currentUser!.id,
+        }).select('id').single());
+    final id = row['id']?.toString();
+    if (id == null || id.isEmpty) throw StateError('Supabase não confirmou o lançamento inserido.');
+    notifyListeners();
+    return id;
+  }
 }
 
 class Shell extends StatefulWidget {
@@ -376,13 +382,18 @@ class Summary extends StatefulWidget {
 class _SummaryState extends State<Summary> {
   late Future<_SummaryData> future;
   @override
-  void initState() { super.initState(); _load(notify: false); }
+  void initState() { super.initState(); widget.api.addListener(_refresh); _load(notify: false); }
+  @override
+  void didUpdateWidget(covariant Summary oldWidget) { super.didUpdateWidget(oldWidget); if (oldWidget.api != widget.api) { oldWidget.api.removeListener(_refresh); widget.api.addListener(_refresh); _load(); } }
+  @override
+  void dispose() { widget.api.removeListener(_refresh); super.dispose(); }
+  void _refresh() => _load();
   void _load({bool notify = true}) {
     final now = DateTime.now();
     final weekStart = monday(now);
     final next = Future.wait([widget.api.total(DateTime(2000), DateTime(2100, 12, 31)), widget.api.total(weekStart, weekStart.add(const Duration(days: 6))), widget.api.list(now.subtract(const Duration(days: 45)), now)]).then((items) => _SummaryData(items[0] as Totals, items[1] as Totals, items[2] as List<Move>));
     if (notify && mounted) {
-      setState(() => future = next);
+      setState(() { future = next; });
     } else {
       future = next;
     }
@@ -494,7 +505,12 @@ class _HistoryState extends State<History> {
   late DateTime end;
   late Future<_HistoryData> future;
   @override
-  void initState() { super.initState(); start = monday(DateTime.now()); end = start.add(const Duration(days: 6)); _load(); }
+  void initState() { super.initState(); start = monday(DateTime.now()); end = start.add(const Duration(days: 6)); widget.api.addListener(_refresh); _load(); }
+  @override
+  void didUpdateWidget(covariant History oldWidget) { super.didUpdateWidget(oldWidget); if (oldWidget.api != widget.api) { oldWidget.api.removeListener(_refresh); widget.api.addListener(_refresh); _refresh(); } }
+  @override
+  void dispose() { widget.api.removeListener(_refresh); super.dispose(); }
+  void _refresh() { if (mounted) setState(() => _load()); }
   void _load() { future = Future.wait([widget.api.list(start, end), widget.api.total(start, end)]).then((items) => _HistoryData(items[0] as List<Move>, items[1] as Totals)); }
   void quick(String option) { final now = DateTime.now(); setState(() { switch (option) { case 'Hoje': start = DateTime(now.year, now.month, now.day); end = start; break; case 'Esta semana': start = monday(now); end = start.add(const Duration(days: 6)); break; case 'Este mês': start = DateTime(now.year, now.month); end = DateTime(now.year, now.month + 1, 0); break; default: start = DateTime(now.year); end = DateTime(now.year, 12, 31); } _load(); }); }
   Future<void> pick(bool initial) async { final chosen = await showDatePicker(context: context, initialDate: initial ? start : end, firstDate: DateTime(2020), lastDate: DateTime(2100)); if (chosen == null) return; setState(() { if (initial) { start = chosen; if (end.isBefore(start)) end = start; } else { end = chosen.isBefore(start) ? start : chosen; } }); }
