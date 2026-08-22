@@ -45,7 +45,8 @@ def main() -> int:
     url = os.environ['SUPABASE_DEV_URL'].rstrip('/')
     public = os.environ['SUPABASE_DEV_PUBLISHABLE_KEY']
     secret = os.environ['SUPABASE_DEV_SECRET_KEY']
-    service = {'apikey': secret, 'Authorization': f'Bearer {secret}', 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=representation'}
+    # New sb_secret_* keys are opaque API keys, not JWT bearer tokens.
+    service = {'apikey': secret, 'User-Agent': 'nil-lav-release-admin/1.0', 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=representation'}
     anonymous = {'apikey': public, 'Content-Type': 'application/json'}
     authorized = [{'user_id': JUNIOR, 'display_name': 'Junior'}, {'user_id': NILDA, 'display_name': 'Nilda'}]
     status, rows = request(f'{url}/rest/v1/app_users?on_conflict=user_id', service, 'POST', authorized)

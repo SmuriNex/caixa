@@ -31,7 +31,17 @@ foreach ($key in 'SUPABASE_DEV_URL', 'SUPABASE_DEV_PUBLISHABLE_KEY', 'SUPABASE_D
 $url = $environment['SUPABASE_DEV_URL'].TrimEnd('/')
 $publicKey = $environment['SUPABASE_DEV_PUBLISHABLE_KEY']
 $secretKey = $environment['SUPABASE_DEV_SECRET_KEY']
-$serviceHeaders = @{ apikey = $secretKey; Authorization = "Bearer $secretKey" }
+# As chaves novas sb_secret_* não são JWTs. Elas devem ser enviadas
+# exclusivamente no cabeçalho apikey; usá-las como Bearer é rejeitado pelo gateway.
+$serviceHeaders = @{ apikey = $secretKey; 'User-Agent' = 'nil-lav-release-admin/1.0' }
+function Invoke-AdminJson {
+    param([Parameter(Mandatory)][string]$Uri, [Parameter(Mandatory)][string]$Method, [Parameter(Mandatory)][string]$Json, [Parameter(Mandatory)][string]$Prefer)
+    $headers = $serviceHeaders + @{ Prefer = $Prefer }
+    $bytes = [Text.Encoding]::UTF8.GetBytes($Json)
+    $response = Invoke-WebRequest -Uri $Uri -Headers $headers -Method $Method -ContentType 'application/json; charset=utf-8' -Body $bytes -UseBasicParsing
+    if ([string]::IsNullOrWhiteSpace($response.Content)) { return $null }
+    return $response.Content | ConvertFrom-Json
+}
 $flutter = 'D:\tools\flutter\bin\flutter.bat'
 $iscc = 'C:\Users\ruben\AppData\Local\Programs\Inno Setup 6\ISCC.exe'
 if (-not (Test-Path -LiteralPath $flutter)) { throw 'Flutter não encontrado no computador de publicação.' }
@@ -73,7 +83,10 @@ $uploadUri = "$url/storage/v1/object/app-updates/$artifactPath"
 try {
     Invoke-WebRequest -Uri $uploadUri -Headers ($serviceHeaders + @{ 'x-upsert' = 'false' }) -Method Post -ContentType 'application/octet-stream' -InFile $installer | Out-Null
 } catch {
-    if ($_.Exception.Response.StatusCode.value__ -ne 400 -and $_.Exception.Response.StatusCode.value__ -ne 409) { throw }
+    if ($_.Exception.Response.StatusCode.value__ -eq 400 -or $_.Exception.Response.StatusCode.value__ -eq 409) {
+        throw "O artefato $artifactPath já existe. Versões publicadas são imutáveis; use outra versão ou o script de ativação."
+    }
+    throw
 }
 
 $verificationFile = Join-Path $artifactDirectory 'download-verification.tmp'
@@ -92,15 +105,13 @@ $release = @{
     min_supported_version = $(if ($MinSupportedVersion) { $MinSupportedVersion } else { $null })
     is_active = $false
 }
-$jsonHeaders = $serviceHeaders + @{ 'Content-Type' = 'application/json'; Prefer = 'resolution=merge-duplicates,return=representation' }
 $conflict = 'platform,channel,version,build_number'
-$saved = Invoke-RestMethod -Uri "$url/rest/v1/app_releases?on_conflict=$conflict" -Headers $jsonHeaders -Method Post -Body ($release | ConvertTo-Json -Compress)
+$saved = Invoke-AdminJson -Uri "$url/rest/v1/app_releases?on_conflict=$conflict" -Method Post -Json ($release | ConvertTo-Json -Compress) -Prefer 'resolution=merge-duplicates,return=representation'
 if (@($saved).Count -ne 1) { throw 'Metadados do release não foram confirmados.' }
 
 # A ativação acontece por último, somente após upload e hash validados.
-$minimalHeaders = $serviceHeaders + @{ 'Content-Type' = 'application/json'; Prefer = 'return=minimal' }
-Invoke-RestMethod -Uri "$url/rest/v1/app_releases?platform=eq.windows&channel=eq.$Channel&is_active=eq.true" -Headers $minimalHeaders -Method Patch -Body '{"is_active":false}' | Out-Null
-$activated = Invoke-RestMethod -Uri "$url/rest/v1/app_releases?id=eq.$($saved[0].id)" -Headers $jsonHeaders -Method Patch -Body '{"is_active":true}'
+Invoke-AdminJson -Uri "$url/rest/v1/app_releases?platform=eq.windows&channel=eq.$Channel&is_active=eq.true" -Method Patch -Json '{"is_active":false}' -Prefer 'return=minimal' | Out-Null
+$activated = Invoke-AdminJson -Uri "$url/rest/v1/app_releases?id=eq.$($saved[0].id)" -Method Patch -Json '{"is_active":true}' -Prefer 'return=representation'
 if (@($activated).Count -ne 1 -or -not $activated[0].is_active) { throw 'Release enviado, mas a ativação final falhou.' }
 
 if ($Channel -eq 'stable') {

@@ -1,6 +1,6 @@
 # Atualizações oficiais do NIL LAV
 
-Status: implementação local pronta; ativação cloud pendente da migration `supabase/migrations/0002_app_updates.sql`.
+Status: migration aplicada, atualizador validado de ponta a ponta e release Windows `1.0.0` ativa no canal `stable`.
 
 ## Separação dos ambientes
 
@@ -35,6 +35,8 @@ Exemplo stable:
 ```
 
 O script executa análise, testes, build, instalador, SHA-256, upload, verificação por download e somente então ativa o release. Uma publicação stable bem-sucedida recria `instalar aqui`.
+
+As chaves administrativas novas `sb_secret_*` são enviadas somente no cabeçalho `apikey`, nunca como token Bearer. Artefatos publicados são imutáveis: uma tentativa de reutilizar o mesmo caminho de versão é recusada.
 
 ## Rollback
 
