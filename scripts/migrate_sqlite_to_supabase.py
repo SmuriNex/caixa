@@ -50,13 +50,27 @@ def request_json(url: str, headers: dict[str, str], method: str = 'GET', payload
         return json.loads(response.read().decode() or '[]')
 
 
+def load_local_environment(path: Path) -> None:
+    """Lê variáveis locais simples sem imprimi-las nem alterar arquivos."""
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding='utf-8').splitlines():
+        line = line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        key, value = line.split('=', 1)
+        os.environ.setdefault(key.strip(), value.strip())
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument('--source', type=Path, required=True)
     parser.add_argument('--environment', choices=('dev', 'prod'), required=True)
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--batch-size', type=int, default=100)
+    parser.add_argument('--env-file', type=Path, default=Path('.env.dev'))
     args = parser.parse_args()
+    load_local_environment(args.env_file)
     source = args.source.resolve()
     require_copy(source)
     if not source.is_file():
@@ -79,11 +93,17 @@ def main() -> int:
     headers = {'apikey': key, 'Authorization': f'Bearer {key}', 'Content-Type': 'application/json', 'Prefer': 'resolution=ignore-duplicates'}
     rows = connection.execute('select id, movement_date, kind, category, description, reference, amount, created_at from movements order by id').fetchall()
     endpoint = url.rstrip('/') + '/rest/v1/movements?' + urlencode({'on_conflict': 'legacy_source,legacy_id'})
+    existing_url = url.rstrip('/') + '/rest/v1/movements?' + urlencode({'select': 'legacy_id', 'legacy_source': f'eq.{fingerprint}'})
+    before = len(request_json(existing_url, headers))
     for offset in range(0, len(rows), args.batch_size):
         payload = []
         for legacy_id, movement_date, kind, category, description, reference, amount, created_at in rows[offset:offset + args.batch_size]:
             payload.append({'legacy_source': fingerprint, 'legacy_id': legacy_id, 'movement_date': movement_date, 'kind': kind, 'category': category, 'description': description, 'reference': reference, 'amount': str(Decimal(str(amount)).quantize(Decimal('0.01'))), 'created_at': created_at})
         request_json(endpoint, headers, 'POST', payload)
+    after = len(request_json(existing_url, headers))
+    if after != len(rows):
+        raise RuntimeError(f'Importação incompleta: origem={len(rows)}, destino da origem={after}.')
+    print(json.dumps({'source_records': len(rows), 'existing_before': before, 'inserted': after - before, 'ignored_existing': min(before, len(rows)), 'source_duplicates': 0, 'existing_after': after}, indent=2))
     print('IMPORTAÇÃO CONCLUÍDA. Execute a validação independente antes de aprovar DEV/PROD.')
     return 0
 
