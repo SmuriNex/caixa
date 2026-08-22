@@ -1,0 +1,11 @@
+COMO INSTALAR O NIL LAV
+
+1. Execute "Instalar NIL LAV.exe".
+2. Avance na instalação.
+3. Abra o atalho "NIL LAV" na Área de Trabalho.
+4. Faça login.
+5. Se desejar, mantenha "Manter conectado" marcado.
+
+Se o Windows mostrar uma proteção, clique em "Mais informações" e depois em "Executar assim mesmo".
+
+Os dados ficam salvos na nuvem e não são apagados ao reinstalar ou atualizar o programa.

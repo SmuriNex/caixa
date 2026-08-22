@@ -39,7 +39,7 @@ class NilLavApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
         debugShowCheckedModeBanner: false,
-        title: 'NIL LAV DEV',
+        title: 'NIL LAV',
         theme: ThemeData(
           useMaterial3: true,
           colorScheme: ColorScheme.fromSeed(seedColor: blue, primary: blue),
@@ -164,10 +164,10 @@ class _LoginPageState extends State<LoginPage> {
       await preferences.setBool('keep_signed_in', keep);
       if (!keep) await Supabase.instance.client.auth.signOut();
     } on AuthException catch (error, stack) {
-      debugPrint('Falha de login DEV: $error\n$stack');
+      debugPrint('Falha de login: $error\n$stack');
       note(error.message);
     } catch (error, stack) {
-      debugPrint('Falha inesperada de login DEV: $error\n$stack');
+      debugPrint('Falha inesperada de login: $error\n$stack');
       note('Não foi possível entrar.');
     }
     if (mounted) setState(() => loading = false);
@@ -244,7 +244,7 @@ class CashApi extends ChangeNotifier {
       return await action();
     } on PostgrestException catch (error) {
       if (error.code != 'PGRST303') rethrow;
-      debugPrint('Sessão DEV desatualizada; renovando token antes de repetir a consulta.');
+      debugPrint('Sessão desatualizada; renovando token antes de repetir a consulta.');
       await client.auth.refreshSession();
       return action();
     }
@@ -306,7 +306,7 @@ class _ShellState extends State<Shell> {
       appBar: AppBar(
         backgroundColor: navy,
         foregroundColor: Colors.white,
-        title: const Row(children: [NilLavLogo(size: 34), SizedBox(width: 10), Text('NIL LAV DEV · Ambiente de teste')]),
+        title: const Row(children: [NilLavLogo(size: 34), SizedBox(width: 10), Text('NIL LAV — Controle de Caixa')]),
         actions: [IconButton(tooltip: 'Sair', onPressed: () => Supabase.instance.client.auth.signOut(), icon: const Icon(Icons.logout))],
       ),
       body: LayoutBuilder(builder: (context, constraints) {
@@ -357,7 +357,7 @@ class AsyncError extends StatelessWidget {
   final VoidCallback retry;
   @override
   Widget build(BuildContext context) {
-    debugPrint('Falha ao carregar dados DEV: $error');
+    debugPrint('Falha ao carregar dados: $error');
     return Center(child: Card(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.error_outline, color: red, size: 42), const SizedBox(height: 12), const Text('Não foi possível carregar os dados.', textAlign: TextAlign.center), const SizedBox(height: 8), OutlinedButton.icon(onPressed: retry, icon: const Icon(Icons.refresh), label: const Text('Tentar novamente'))]))));
   }
 }
@@ -462,7 +462,7 @@ class _NewMoveState extends State<NewMove> {
       description.clear(); amount.clear(); reference.clear();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Lançamento salvo com sucesso.')));
     } catch (error, stack) {
-      debugPrint('Falha ao salvar lançamento DEV: $error\n$stack');
+      debugPrint('Falha ao salvar lançamento: $error\n$stack');
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não foi possível salvar o lançamento.')));
     }
     if (mounted) setState(() => saving = false);
