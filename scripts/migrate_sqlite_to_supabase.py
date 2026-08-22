@@ -73,9 +73,9 @@ def main() -> int:
     if args.dry_run:
         return 0
     prefix = f'SUPABASE_{args.environment.upper()}_'
-    url, key = os.environ.get(prefix + 'URL'), os.environ.get(prefix + 'SERVICE_ROLE_KEY')
+    url, key = os.environ.get(prefix + 'URL'), os.environ.get(prefix + 'SECRET_KEY')
     if not url or not key:
-        raise ValueError(f'Defina {prefix}URL e {prefix}SERVICE_ROLE_KEY somente neste computador administrativo.')
+        raise ValueError(f'Defina {prefix}URL e {prefix}SECRET_KEY somente neste computador administrativo.')
     headers = {'apikey': key, 'Authorization': f'Bearer {key}', 'Content-Type': 'application/json', 'Prefer': 'resolution=ignore-duplicates'}
     rows = connection.execute('select id, movement_date, kind, category, description, reference, amount, created_at from movements order by id').fetchall()
     endpoint = url.rstrip('/') + '/rest/v1/movements?' + urlencode({'on_conflict': 'legacy_source,legacy_id'})

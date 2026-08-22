@@ -4,7 +4,7 @@
 
 - **DEV:** projeto Supabase independente, dados de teste e variáveis `SUPABASE_DEV_*`.
 - **PROD:** projeto Supabase da lavanderia, dados reais e variáveis `SUPABASE_PROD_*`.
-- Aplicativos Flutter usam exclusivamente URL e **anon key** do ambiente escolhido. A chave `service_role` só é lida localmente pelo script administrativo de migração e jamais entra no app, instalador, APK ou Git.
+- Aplicativos Flutter usam exclusivamente URL e **publishable key** do ambiente escolhido. A chave `SECRET_KEY` só é lida localmente pelo script administrativo de migração e jamais entra no app, instalador, APK ou Git.
 
 ## Segurança
 
