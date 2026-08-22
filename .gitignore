@@ -14,6 +14,7 @@ data/*.db*
 build/
 dist/
 /instalar aqui/
+/artifacts/
 *.zip
 *.rar
 .env

@@ -2,6 +2,7 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nil_lav_caixa/main.dart';
+import 'package:nil_lav_caixa/update/version.dart';
 
 class FakeCashApi extends CashApi {
   FakeCashApi() : super();
@@ -31,6 +32,12 @@ void main() {
 
   test('valor em real usa centavos', () {
     expect(money(Decimal.parse('222.70')), contains('222,70'));
+  });
+
+  test('comparação de versões respeita SemVer', () {
+    expect(AppVersion.parse('1.1.0').compareTo(AppVersion.parse('1.0.9')), greaterThan(0));
+    expect(AppVersion.parse('1.0.1-test').compareTo(AppVersion.parse('1.0.0')), greaterThan(0));
+    expect(AppVersion.parse('1.0.1-test').compareTo(AppVersion.parse('1.0.1')), lessThan(0));
   });
 
   testWidgets('Resumo renderiza conteúdo após autenticação', (tester) async {

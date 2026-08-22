@@ -7,6 +7,9 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'update/update_models.dart';
+import 'update/update_service.dart';
+
 const navy = Color(0xFF123B59);
 const blue = Color(0xFF087B9B);
 const paleBlue = Color(0xFFE5F3F7);
@@ -291,6 +294,20 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int tab = 0;
   late final CashApi api = CashApi();
+  late final AppUpdateController updater = AppUpdateController(Supabase.instance.client);
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(updater.start());
+  }
+
+  @override
+  void dispose() {
+    updater.dispose();
+    api.dispose();
+    super.dispose();
+  }
 
   void select(int index) => setState(() => tab = index);
 
@@ -312,8 +329,7 @@ class _ShellState extends State<Shell> {
       body: LayoutBuilder(builder: (context, constraints) {
         final desktop = constraints.maxWidth >= 850;
         final content = Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1180), child: IndexedStack(index: tab, children: pages)));
-        if (!desktop) return SafeArea(child: content);
-        return SafeArea(
+        final page = !desktop ? SafeArea(child: content) : SafeArea(
           child: Row(children: [
             NavigationRail(
               selectedIndex: tab,
@@ -330,9 +346,55 @@ class _ShellState extends State<Shell> {
             Expanded(child: content),
           ]),
         );
+        return AnimatedBuilder(animation: updater, builder: (context, _) => Stack(children: [page, UpdateNotice(controller: updater)]));
       }),
       bottomNavigationBar: LayoutBuilder(builder: (context, constraints) => constraints.maxWidth >= 850 ? const SizedBox.shrink() : NavigationBar(selectedIndex: tab, onDestinationSelected: select, destinations: destinations)),
     );
+  }
+}
+
+class UpdateNotice extends StatelessWidget {
+  const UpdateNotice({super.key, required this.controller});
+  final AppUpdateController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = controller.status;
+    if (status.phase == UpdatePhase.idle || status.phase == UpdatePhase.checking || (status.phase == UpdatePhase.error && !status.required)) return const SizedBox.shrink();
+    final release = status.release;
+    final downloading = status.phase == UpdatePhase.downloading;
+    final installing = status.phase == UpdatePhase.installing;
+    final ready = status.phase == UpdatePhase.ready;
+    final message = status.phase == UpdatePhase.error
+        ? 'Não foi possível baixar a atualização obrigatória.'
+        : downloading
+            ? 'Baixando NIL LAV ${release?.version ?? ''}...'
+            : installing
+                ? 'Preparando a atualização...'
+                : status.required
+                    ? 'É necessário atualizar o NIL LAV para continuar.'
+                    : 'NIL LAV ${release?.version ?? ''} está disponível.';
+    final card = Card(
+      elevation: 12,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(status.required ? Icons.system_update_alt : Icons.download_done, color: blue, size: 40),
+            const SizedBox(height: 12),
+            Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+            if (release?.releaseNotes?.isNotEmpty == true) ...[const SizedBox(height: 8), Text(release!.releaseNotes!, textAlign: TextAlign.center)],
+            const SizedBox(height: 16),
+            if (downloading || installing) const CircularProgressIndicator(),
+            if (ready) FilledButton.icon(onPressed: controller.install, icon: const Icon(Icons.restart_alt), label: const Text('ATUALIZAR AGORA')),
+            if (status.phase == UpdatePhase.error) OutlinedButton.icon(onPressed: controller.checkNow, icon: const Icon(Icons.refresh), label: const Text('TENTAR NOVAMENTE')),
+          ]),
+        ),
+      ),
+    );
+    if (status.required) return Positioned.fill(child: ColoredBox(color: Colors.black54, child: Center(child: card)));
+    return Positioned(left: 16, right: 16, bottom: 16, child: Align(alignment: Alignment.bottomCenter, child: card));
   }
 }
 
