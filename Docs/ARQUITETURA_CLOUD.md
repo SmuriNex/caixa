@@ -31,4 +31,4 @@ O aplicativo não inicia conexão caso esses valores não estejam presentes. A c
 
 - Flutter 3.47.1 instalado em `D:\tools\flutter`.
 - Build Windows debug validado em 22/08/2026.
-- Android SDK ainda não está instalado; por isso nenhum APK foi gerado.
+- Android Studio foi instalado em 22/08/2026; ainda é necessário concluir o primeiro assistente para instalar Android SDK, platform-tools e aceitar as licenças. Por isso nenhum APK foi gerado ainda.

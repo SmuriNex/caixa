@@ -26,3 +26,5 @@ D:\tools\flutter\bin\flutter.bat build windows --release
 ```
 
 Android exige a instalação prévia do Android SDK/Android Studio. iOS exige macOS/Xcode para gerar um IPA assinado.
+
+Neste computador o Android Studio já está instalado. Abra-o uma vez e conclua o assistente inicial para instalar o Android SDK e aceitar suas licenças; depois execute `flutter doctor --android-licenses`.
